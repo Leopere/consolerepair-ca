@@ -94,9 +94,11 @@ def validate_site() -> None:
         assert "https://notomo.colinknapp.com/n.js" in source
         assert "https://notomo.colinknapp.com/n-rrweb.js" in source
         assert "connect-src 'self' https://forms.motherboardrepair.ca https://notomo.colinknapp.com/collect https://notomo.colinknapp.com/replay https://notomo.colinknapp.com/n-config/consolerepair.ca" in source
-        assert "sha384-GiIsHAJaGiskGKXhsyXkx3GTzdrk1Y6rTl2rbQobHlSCZ/KptHaXC4/UGy88UNB4" in source
-        assert "google-analytics" not in source.lower()
-        assert "googletagmanager" not in source.lower()
+        assert "sha384-GiIsHAJaGiskGKXhsyXkx3GTzdrk1Y6rTl2rbQobHlSCZ/KptHaXC4/UGy88UNB4 sha384-J2Jisio8cU2th3GeXoIuITKiKU8sQb9BdA218XAh/snexm2oyQNqIQtZp8UwZXNL" in source
+        assert source.count('src="/assets/ga4.js"') == 1
+        assert "https://www.googletagmanager.com;" in source
+        assert "https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com;" in source
+        assert "https://*.google-analytics.com https://*.googletagmanager.com;" in source
         assert "plausible" not in source.lower()
         assert 'form_id" value="console_repair_quote"' in source
         for field_name in (

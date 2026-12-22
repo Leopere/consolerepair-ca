@@ -50,6 +50,7 @@ def test_wasm_submission_contract() -> None:
             executable = browser_executable()
             browser = playwright.chromium.launch(executable_path=executable) if executable else playwright.chromium.launch()
             page = browser.new_page()
+            page.add_init_script("window.events = []; window.gtag = (...args) => window.events.push(args);")
 
             def observe_request(request) -> None:
                 nonlocal wasm_requested
@@ -102,6 +103,7 @@ def test_wasm_submission_contract() -> None:
             page.locator('[name="accept_terms"]').check()
             page.locator('#repair-form button[type="submit"]').click()
             page.locator("#form-status.success").wait_for(state="visible")
+            assert page.evaluate("window.events") == [["event", "generate_lead", {"event_category": "contact_form"}]]
             assert not page.locator('[name="rush_service"]').is_checked()
             browser.close()
     finally:

@@ -11,6 +11,7 @@ import shutil
 import socketserver
 import threading
 import time
+import uuid
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -78,8 +79,12 @@ def test_wasm_submission_contract() -> None:
                 )
 
             page.on("request", observe_request)
+            # Keep analytics queued locally and intercept both form endpoints.
+            page.route("https://**/*", lambda route: route.abort())
             page.route("https://forms.motherboardrepair.ca/api/form-proof", proof)
-            page.route("https://forms.motherboardrepair.ca/api/submit", submit)
+            submit_url = "https://forms.motherboardrepair.ca/api/submit"
+            page.route(submit_url, submit)
+            page.route(submit_url, lambda route: route.fulfill(status=400, json={"ok": False, "success": False}), times=1)
             page.goto(f"http://127.0.0.1:{server.server_address[1]}/", wait_until="domcontentloaded")
             deadline = time.monotonic() + 30
             while time.monotonic() < deadline:
@@ -101,9 +106,19 @@ def test_wasm_submission_contract() -> None:
             assert not page.locator('[name="rush_service"]').is_checked()
             page.locator('[name="rush_service"]').check()
             page.locator('[name="accept_terms"]').check()
+            x_queue = "window.twq.queue.map(args => Array.from(args))"
+            assert page.evaluate(x_queue) == [["config", "rom6c"]]
+            page.locator('#repair-form button[type="submit"]').click()
+            page.locator("#form-status.error").wait_for(state="visible")
+            assert page.evaluate(x_queue) == [["config", "rom6c"]]
             page.locator('#repair-form button[type="submit"]').click()
             page.locator("#form-status.success").wait_for(state="visible")
             assert page.evaluate("window.events") == [["event", "generate_lead", {"event_category": "contact_form"}]]
+            config, lead = page.evaluate(x_queue)
+            assert config == ["config", "rom6c"]
+            assert lead[:2] == ["event", "tw-rom6c-rom6e"]
+            assert uuid.UUID(lead[2].pop("conversion_id")).version == 4
+            assert lead[2] == {"email_address": "production-acceptance@example.com", "phone_number": "+12265550100"}
             assert not page.locator('[name="rush_service"]').is_checked()
             browser.close()
     finally:

@@ -50,6 +50,21 @@ def validate_site() -> None:
     actual_pages = {path.relative_to(SITE).as_posix() for path in SITE.rglob("*.html")}
     assert actual_pages == expected_pages, f"Unexpected production pages: {sorted(actual_pages ^ expected_pages)}"
 
+    x_script = {"https://static.ads-twitter.com"}
+    x_endpoints = {"https://analytics.twitter.com", "https://t.co"}
+    for page in actual_pages:
+        parser, source = parse(SITE / page)
+        assert source.count('src="/assets/ga4.js"') == 1
+        csp = next(
+            attrs["content"] for name, attrs in parser.tags
+            if name == "meta" and attrs.get("http-equiv") == "Content-Security-Policy"
+        )
+        parts = [part.split() for part in csp.split(";") if part.strip()]
+        directives = {key: set(values) for key, *values in parts}
+        assert x_script <= directives["script-src"], page
+        assert x_endpoints <= directives["connect-src"], page
+        assert x_script | x_endpoints <= directives["img-src"], page
+
     public_copy = "\n".join(path.read_text(encoding="utf-8").lower() for path in SITE.rglob("*.html"))
     assert "console certification" not in public_copy
     assert "pricecurrency" not in public_copy
@@ -95,7 +110,6 @@ def validate_site() -> None:
         assert "https://notomo.colinknapp.com/n-rrweb.js" in source
         assert "connect-src 'self' https://forms.motherboardrepair.ca https://notomo.colinknapp.com/collect https://notomo.colinknapp.com/replay https://notomo.colinknapp.com/n-config/consolerepair.ca" in source
         assert "sha384-GiIsHAJaGiskGKXhsyXkx3GTzdrk1Y6rTl2rbQobHlSCZ/KptHaXC4/UGy88UNB4 sha384-J2Jisio8cU2th3GeXoIuITKiKU8sQb9BdA218XAh/snexm2oyQNqIQtZp8UwZXNL" in source
-        assert source.count('src="/assets/ga4.js"') == 1
         assert "https://www.googletagmanager.com;" in source
         assert "https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com;" in source
         assert "https://*.google-analytics.com https://*.googletagmanager.com;" in source

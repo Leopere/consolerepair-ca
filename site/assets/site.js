@@ -216,6 +216,16 @@
     }
     return contactForm.submitProtectedPayload(payload);
   }
+  function trackXLead(payload, result) {
+    try {
+      if (typeof window.twq !== 'function' || result?.ok !== true || result.success !== true) return;
+      const conversionId = result.submission_id || result.lead_id || result.id || crypto.randomUUID();
+      const xPayload = { conversion_id: String(conversionId) };
+      if (payload.email) xPayload.email_address = payload.email;
+      if (/^\+[1-9]\d{6,14}$/.test(payload.phone)) xPayload.phone_number = payload.phone;
+      window.twq('event', 'tw-rom6c-rom6e', xPayload);
+    } catch (error) {}
+  }
   function setupForm() {
     const form = document.querySelector('#repair-form');
     if (!form) return;
@@ -232,7 +242,8 @@
       status.textContent = form.dataset.sending;
       const payload = buildLeadPayload(form, phoneSetup, document.documentElement.lang);
       try {
-        await submitLeadPayload(payload, window.ContactForm);
+        const result = await submitLeadPayload(payload, window.ContactForm);
+        trackXLead(payload, result);
         window.gtag && window.gtag('event', 'generate_lead', { event_category: 'contact_form' });
         form.reset();
         form.elements.start_time.value = String(Math.floor(Date.now() / 1000));

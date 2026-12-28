@@ -1,4 +1,21 @@
 (function () {
+  // X conversion tracking runs on every host, including Pages previews.
+  if (!window.__xPixelRom6cLoaded) {
+    window.__xPixelRom6cLoaded = true;
+    try {
+      if (!window.twq) {
+        const twq = window.twq = function () {
+          if (twq.exe) twq.exe.apply(twq, arguments);
+          else twq.queue.push(arguments);
+        };
+        twq.version = '1.1';
+        twq.queue = [];
+        load('https://static.ads-twitter.com/uwt.js');
+      }
+      window.twq('config', 'rom6c');
+    } catch (error) {}
+  }
+
   const host = location.hostname.replace(/^www\./, '');
   const sites = {
     'consolerepair.ca': ['G-10P1F1PPQN', 'https://e.consolerepair.ca'],
